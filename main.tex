@@ -1,0 +1,174 @@
+\documentclass[12pt]{article}
+\usepackage{ArtigoIFPE}
+
+
+\title{AVALIANDO O MERGE SEMI-ESTRUTURADO: \\ um estudo comparativo de corretude e desempenho \\ da ferramenta SESAME}
+\titleEng{EVALUATING SEMISTRUCTURED MERGE: a comparative evaluation of the SESAME tool}
+
+\autora{David Lucas Alves de Almeida}
+\emaila{dlaa@discente.ifpe.edu.br}
+%\autorb{Nome do autor 2}
+%\emailb{Email do autor 2}
+% Aceita até 6 autores (autora, autorb, autorc, ... , autorf) e seus emails
+\orientador{Guilherme José de Carvalho Cavalcanti}
+\emailOrientador{guilherme.cavalcanti@belojardim.ifpe.edu.br}
+
+\campus{Belo Jardim}
+\curso{de Bacharelado em Engenharia de Software}
+\data{27 de junho de 2025}
+
+\begin{document}
+
+\maketitle
+
+\thispagestyle{plain}
+
+\section*{Resumo}
+
+    \noindent A integração de modificações concorrentes em projetos de software é uma tarefa crítica, suportada por ferramentas de merge. Contudo, a eficácia dessas ferramentas é limitada por um compromisso entre a simplicidade de abordagens textuais, que frequentemente geram conflitos espúrios, e a complexidade de abordagens estruturadas, que podem introduzir erros de compilação ou de comportamento de forma silenciosa. Este trabalho tem como objetivo principal avaliar empiricamente a ferramenta de merge semi-estruturado SESAME, que utiliza separadores sintáticos específicos da linguagem para aprimorar a resolução de conflitos. Para isso, a ferramenta será integrada a um robusto framework de avaliação comparativa e executada em milhares de cenários de merge extraídos de projetos de código aberto. A eficácia de cada merge será verificada pela execução de suítes de teste automatizadas, classificando os resultados em corretos, incorretos ou com conflito, o que permite uma análise de desempenho e corretude frente a outras ferramentas do estado da arte. Espera-se que o SESAME demonstre um desempenho equilibrado, reduzindo significativamente os conflitos reportados por ferramentas textuais sem incorrer na alta taxa de merges incorretos observada em algumas abordagens estruturadas. Os resultados fornecerão uma compreensão aprofundada dos benefícios e desvantagens desta abordagem inovadora, oferecendo subsídios para a escolha de ferramentas de merge mais adequadas aos diferentes contextos de desenvolvimento. 
+
+\palavraschave{Merge Semi-Estruturado. Ferramentas de Merge. Conflitos de Merge. Avaliação de Desempenho. Corretude de Software.}
+
+\section*{Abstract}
+
+    \noindent The integration of concurrent modifications in software projects is a critical task, supported by merge tools. However, the effectiveness of these tools is limited by a trade-off between the simplicity of textual approaches, which often generate spurious conflicts, and the complexity of structured approaches, which can silently introduce compilation or behavioral errors. The main objective of this work is to empirically evaluate the SESAME semi-structured merge tool, which uses language-specific syntactic separators to enhance conflict resolution. To this end, the tool will be integrated into a robust comparative evaluation framework and executed on thousands of merge scenarios taken from open-source projects. The effectiveness of each merge will be verified by running automated test suites, classifying the results as correct, incorrect or conflicting, allowing for an analysis of performance and correctness compared to other state-of-the-art tools. SESAME is expected to demonstrate a balanced performance, significantly reducing the conflicts reported by textual tools without incurring the high rate of incorrect merges observed in some structured approaches. The results will provide an in-depth understanding of the benefits and drawbacks of this innovative approach, offering insights for choosing the most suitable merge tools for different development contexts.
+
+\keywords{Semistructured Merge. Merge Tools. Merge Conflicts. Performance Evaluation. Merge Correctness.}
+
+\vspace*{20pt} \hrule height 1.5pt
+
+\section{Introdução}
+
+    O desenvolvimento de software moderno é um processo inerentemente colaborativo, no qual equipes de desenvolvedores trabalham simultaneamente em diferentes partes de um mesmo projeto. Nesse cenário, Sistemas de Controle de Versão (VCS), como o Git, são ferramentas indispensáveis para gerenciar e coordenar essas contribuições. A operação de merge é o mecanismo central utilizado para consolidar o trabalho de diferentes desenvolvedores ou branches , porém, este processo é um conhecido ponto de dor para a comunidade de desenvolvimento. Um merge pode resultar em um código funcional que integra corretamente as mudanças, mas também pode falhar, gerando um conflito que exige resolução manual ou, de forma mais perigosa, um merge incorreto que introduz defeitos e bugs silenciosamente no código.
+    
+    Para lidar com esses desafios, diversas abordagens de ferramentas de merge foram propostas, cada uma com seus próprios benefícios e desvantagens. Ferramentas não estruturadas, como o git merge padrão, tratam os arquivos como sequências de linhas de texto. Elas são rápidas e universais, mas frequentemente reportam "conflitos espúrios" em mudanças que são semanticamente independentes, conforme \textcite{cavalcanti2024semistructured}.
+    
+    No outro extremo, ferramentas estruturadas analisam a sintaxe do código, geralmente através de Árvores de Sintaxe Abstrata (ASTs), para realizar fusões mais precisas e evitar conflitos desnecessários. No entanto, são mais complexas de implementar, específicas para cada linguagem de programação e podem ser computacionalmente custosas \parencite{schesch2024evaluation}.
+    
+    Entre esses dois extremos, surgiram as ferramentas semi-estruturadas, que buscam um equilíbrio ao analisar apenas as estruturas de alto nível do código e tratar o resto como texto plano. Embora melhorem os resultados em relação às ferramentas não estruturadas, elas ainda herdam parte de sua imprecisão.
+    
+    Agravando este cenário, a avaliação da eficácia dessas ferramentas tem sido historicamente limitada. \textcite{schesch2024evaluation} mostra que muitos estudos anteriores não distinguem adequadamente um merge correto de um incorreto, focando apenas na contagem de conflitos reportados. Além disso, essas avaliações frequentemente utilizam conjuntos de dados sintéticos ou que não refletem a complexidade dos cenários de fusão do mundo real, levando a uma compreensão incompleta do verdadeiro custo-benefício de cada abordagem.
+    
+    Este trabalho se posiciona na interseção desses desafios. Propõe-se uma avaliação empírica da SESAME, uma inovadora ferramenta de merge semi-estruturado que utiliza separadores sintáticos para refinar a resolução de conflitos sem a complexidade de uma análise sintática completa. Crucialmente, esta avaliação não se baseará em métricas tradicionais, mas sim em uma metodologia rigorosa que emprega a execução de suítes de teste para verificar a corretude do código resultante. Isso permitirá classificar cada resultado de merge como correto, incorreto ou com conflito, oferecendo uma visão muito mais realista do desempenho da ferramenta em comparação com as principais soluções do estado da arte.
+    
+    Ao submeter a ferramenta SESAME a esta metodologia de avaliação superior, este projeto irá fornecer a primeira análise comparativa de sua corretude e desempenho. O resultado preencherá uma lacuna na literatura e fornecerá dados concretos para que desenvolvedores e equipes possam tomar decisões mais informadas sobre qual ferramenta de merge adotar, considerando os diferentes tipos de falhas e seus respectivos custos no ciclo de desenvolvimento.
+    
+    Este pré-projeto está estruturado da seguinte forma. A Seção 2 apresenta a justificativa do trabalho. A Seção 3 detalha a fundamentação teórica que suporta a pesquisa. A Seção 4 define os objetivos gerais e específicos. A Seção 5 descreve a metodologia de pesquisa a ser aplicada e, por fim, a Seção 6 apresenta o cronograma de execução das atividades propostas.
+
+\section{Justificativa}
+
+  A escolha de uma ferramenta de merge impacta diretamente a produtividade e a qualidade do software, pois uma decisão inadequada pode levar a tempo desperdiçado com conflitos espúrios ou à introdução de bugs silenciosos através de merges incorretos, que são especialmente custosos. Contudo, a comunidade de desenvolvimento carece de dados robustos para essa escolha.
+
+  Nesse contexto, ferramentas inovadoras como a SESAME — que utiliza separadores sintáticos para um merge semi-estruturado mais preciso  — surgem como alternativas promissoras. No entanto, seu real desempenho e, crucialmente, sua propensão a gerar erros não foram medidos por uma metodologia de avaliação mais rigorosa, que verifica a correção do código através da execução de testes automatizados, como a realizada por \textcite{schesch2024evaluation}. Portanto, este projeto se justifica pela necessidade de preencher essa clara lacuna na literatura, fornecendo a primeira avaliação comparativa da corretude e desempenho da SESAME frente às ferramentas do estado da arte. O resultado oferecerá à comunidade dados concretos para decidir sobre a adoção desta ferramenta, equilibrando a redução de conflitos com a segurança contra a introdução de novos defeitos.
+
+\section{Fundamentação Teórica}
+    Esta seção apresenta os conceitos fundamentais sobre controle de versão, as diferentes abordagens para fusão de código (merge) e as metodologias para avaliação da eficácia dessas abordagens. A operação de merge é o processo pelo qual as contribuições de diferentes linhas de desenvolvimento são integradas.
+    
+      \subsection{Versionamento de Software e o Desafio do Merge}
+      O desenvolvimento de software moderno é uma atividade eminentemente colaborativa, na qual múltiplos desenvolvedores trabalham em paralelo. Para gerenciar essa complexidade, os Sistemas de Controle de Versão (VCS) são ferramentas indispensáveis. A operação de merge é o processo pelo qual as contribuições de diferentes linhas de desenvolvimento são integradas. Os estudos de \parencite{Mens2002} sobre o tema mostram que a fusão de software é reconhecida como uma área de pesquisa complexa e desafiadora.
+    
+      O processo de fusão mais comum é o three-way merge (fusão de três vias), que utiliza três versões de um arquivo para calcular o resultado final: a versão base (o ancestral comum mais próximo), e as duas versões modificadas, left e right (ou local e remota). O objetivo de uma ferramenta de merge é integrar as alterações de forma automática. Quando isso não é possível, a ferramenta reporta um conflito, que exige intervenção manual do desenvolvedor.
+    
+      \subsection{O Espectro das Ferramentas de Merge}
+      As ferramentas de merge podem ser classificadas em um espectro de abordagens, que variam em complexidade, precisão e custo computacional.
+    
+      \subsubsection{Merge Não Estruturado (Textual)}
+      A abordagem mais tradicional e amplamente utilizada, presente em ferramentas como o git merge padrão, é o merge não estruturado. Essa técnica trata os arquivos de código-fonte como simples sequências de linhas de texto, utilizando algoritmos como o diff3 para identificar e mesclar as diferenças %\cite{Khanna2007}.
+      \begin{itemize}
+      \item \textbf{Vantagens:} São rápidas, consomem poucos recursos e são agnósticas à linguagem de programação, podendo ser aplicadas a qualquer tipo de arquivo de texto.
+      \item \textbf{Desvantagens:} Sua principal fraqueza é a falta de compreensão sobre a estrutura sintática do código. Isso leva à geração de conflitos espúrios (falsos positivos), por exemplo, quando dois desenvolvedores adicionam métodos diferentes na mesma região do arquivo. Além disso, podem falhar em detectar conflitos semânticos reais (falsos negativos), resultando em merges que parecem limpos, mas que quebram a compilação ou o comportamento do programa.
+      \end{itemize}
+    
+      \subsubsection{Merge Estruturado}
+      Para superar as limitações do merge textual, pes\-qui\-sa\-do\-res de\-sen\-vol\-ve\-ram o mer\-ge estruturado, que analisa a estrutura sintática do código-fonte. Essas ferramentas convertem as diferentes versões do código em Árvores de Sintaxe Abstrata (ASTs) e realizam a fusão operando sobre essas árvores.
+      \begin{itemize}
+      \item \textbf{Vantagens:} Ao compreender a estrutura do programa, podem resolver conflitos que confundem as ferramentas textuais, como a reordenação de declarações de métodos ou campos. Isso resulta em uma maior precisão e na redução de conflitos espúrios.
+      \item \textbf{Desvantagens:} São inerentemente específicas para cada linguagem, exigindo um esforço significativo de implementação para cada nova linguagem suportada. Além disso, a análise e a fusão de ASTs completas podem ser computacionalmente caras, especialmente em arquivos grandes. Exemplos notáveis de ferramentas estruturadas incluem JDime, Spork e Mastery.
+      \end{itemize}
+    
+      \subsubsection{Merge Semi-Estruturado}
+      Buscando um ponto de equilíbrio, a abordagem semi-estruturada foi proposta como um híbrido entre as duas anteriores. Ferramentas semi-estruturadas, como a FSTMerge, analisam apenas as estruturas de alto nível do código (como declarações de classes, métodos e campos), representando-as em uma AST parcial. As estruturas de baixo nível, como corpos de métodos e expressões, são tratadas como texto plano e mescladas com o auxílio de uma ferramenta não estruturada \parencite{Apel2011}.
+      
+      Embora essa abordagem reduza a complexidade e o custo com\-pu\-ta\-ci\-o\-nal do mer\-ge estru\-tu\-ra\-do, ela herda parte das imprecisões do merge textual ao lidar com as estruturas de baixo nível.
+    
+      \subsubsection{A Abordagem Inovadora do SESAME}
+      Dentro da categoria semi-estruturada, a ferramenta SESAME, proposta por \textcite{cavalcanti2024semistructured}, introduz uma técnica inovadora. Em vez de se basear em uma AST parcial, a SESAME infere a estrutura do código alavancando separadores sintáticos específicos da linguagem (como {, }, (, ), ; em Java). A ferramenta pré-processa as versões do código, inserindo quebras de linha antes e depois de cada separador. Isso faz com que blocos de código que antes estavam na mesma linha (por exemplo, a condição e o corpo de um if) passem a ocupar linhas distintas e não-consecutivas. Em seguida, um algoritmo de merge não estruturado é invocado sobre o código pré-processado, sendo capaz de resolver muitos conflitos que a abordagem semi-estruturada tradicional não conseguiria.
+    
+      \subsection{O Desafio de Avaliar Ferramentas de Merge}
+      Tão importante quanto desenvolver novas ferramentas é a capacidade de avaliá-las de forma justa e realista. Conforme apontado por \textcite{schesch2024evaluation}, a literatura sobre o tema sofre com metodologias de avaliação que apresentam falhas significativas. As principais críticas são:
+      \begin{enumerate}
+          \item \textbf{Falta de Distinção da Correção:} A maioria das avaliações existentes mede o sucesso de uma ferramenta apenas pela sua capacidade de produzir um merge limpo (sem conflitos), tratando todos os merges limpos como igualmente bem-sucedidos. No entanto, um merge limpo pode ser incorreto, ou seja, pode introduzir um erro de compilação ou um defeito de comportamento que só será detectado posteriormente.
+          \item \textbf{Dados Pouco Representativos:} Muitas avaliações utilizam cenários de merge sintéticos ou coletados apenas do branch principal dos repositórios, o que não reflete a variedade e a complexidade das fusões que ocorrem em branches de desenvolvimento, que são frequentemente deletados após o merge.
+          \item \textbf{"Verdade Fundamental" Questionável:} Alguns estudos comparam o resultado da ferramenta com a versão final do código commitada pelo desenvolvedor. Contudo, se o próprio desenvolvedor utilizou uma ferramenta de merge imperfeita para gerar essa versão, o estudo pode acabar penalizando uma ferramenta mais correta.
+      \end{enumerate}
+    
+      Para superar essas limitações, uma metodologia de avaliação mais rigorosa foi proposta. Ela se baseia na execução de suítes de teste automatizadas como um proxy para a verificação da correção do merge. Assim, um merge limpo é classificado como correto se todos os testes passarem, e incorreto se algum teste falhar. Adicionalmente, a metodologia introduz uma métrica de "Redução de Esforço", que leva em conta o custo relativo (k) de um merge incorreto, partindo da premissa de que consertar um bug silencioso é significativamente mais caro do que resolver um conflito de merge explícito.
+    
+      \subsection{Síntese e Lacuna na Literatura}
+      A literatura apresenta um campo de pesquisa ativo, com um espectro de ferramentas de merge que buscam equilibrar simplicidade, desempenho e precisão. Ao mesmo tempo, emerge um consenso sobre a necessidade de metodologias de avaliação mais robustas, que considerem a correção do código resultante como a principal métrica de sucesso.
+      
+      Neste ponto, identifica-se uma clara lacuna: a ferramenta inovadora \textbf{SESAME}, com sua abordagem única baseada em separadores sintáticos, foi avaliada em seu trabalho original  antes da consolidação desta metodologia de avaliação mais sofisticada. Portanto, seu desempenho em termos de correção, sua taxa de geração de merges incorretos e sua posição em comparação com o estado da arte (ferramentas como Spork, IVn, etc.) sob esta ótica mais rigorosa, são desconhecidos. Este projeto propõe-se a preencher exatamente essa lacuna.
+
+\section{Objetivos}
+    Esta seção detalha o objetivo principal deste trabalho, bem como as metas específicas que serão alcançadas para realizá-lo.
+
+    \subsection{Objetivo Geral}
+    O objetivo geral deste trabalho é avaliar, de forma empírica e comparativa, a ferramenta de merge semi-estruturado SESAME, a fim de determinar sua eficácia em termos de correção, desempenho e redução de conflitos, posicionando-a em relação às principais ferramentas de merge do estado da arte.
+
+    \subsection{Objetivos Específicos}
+    Para alcançar o objetivo geral, os seguintes objetivos específicos serão executados:
+    \begin{enumerate}
+        \item Realizar uma revisão bibliográfica sobre as diferentes abordagens de ferramentas de merge (não estruturado, estruturado e semi-estruturado) e sobre as metodologias de avaliação de sua eficácia, com foco na verificação de corretude.
+        \item Integrar a ferramenta SESAME ao framework de avaliação experimental proposto por \textcite{schesch2024evaluation}, adaptando o ambiente para permitir sua execução e coleta de dados.
+        \item Executar a ferramenta SESAME em um conjunto de dados representativo, composto por milhares de cenários de merge reais extraídos de projetos de código aberto, para coletar os resultados de cada operação de fusão.
+        \item Analisar os resultados de cada merge executado pela SESAME, classificando-os como correto, incorreto ou com conflito (não tratado), através da compilação do código e da execução de suítes de teste automatizadas.
+        \item Comparar o desempenho da SESAME com as demais ferramentas do estado da arte (e.g., Git-ort, Spork, IVn), utilizando a métrica de "Redução de Esforço" e analisando seu posicionamento em função do custo relativo (k) de merges incorretos.
+        \item Documentar os resultados e as conclusões do estudo, discutindo os pontos fortes e fracos da abordagem da SESAME e suas implicações para a comunidade de desenvolvimento de software.
+    \end{enumerate}
+
+\section{Metodologia}
+    A presente pesquisa caracteriza-se como um estudo quantitativo, de natureza empírica e comparativa. O seu desenho metodológico baseia-se na replicação e extensão de um framework experimental validado, aplicando-o a um novo objeto de estudo: a ferramenta de merge semi-estruturado SESAME.
+    
+    O estudo se apoiará em um conjunto de dados representativo, composto por milhares de cenários de merge reais, coletados de projetos Java de código aberto de alta qualidade. A coleta de dados abrangerá não apenas o branch principal dos repositórios, mas também branches de desenvolvimento e de funcionalidades, incluindo aqueles já deletados, a fim de garantir uma amostra que reflita a complexidade do desenvolvimento de software no mundo real. Para isolar o impacto da ferramenta de merge, o conjunto de dados será rigorosamente filtrado para incluir apenas cenários onde ambos os commits pais sejam compiláveis e passem em suas respectivas suítes de teste.
+    
+    A fase experimental terá início com a integração da ferramenta SESAME ao framework de avaliação, o que envolverá o desenvolvimento de um script de invólucro (wrapper). Este script funcionará como uma interface, permitindo que o framework automatizado invoque a SESAME de maneira padronizada para cada cenário de merge do dataset. Subsequentemente, o resultado de cada operação será submetido a um processo de verificação de correção. A utilização de suítes de teste como um proxy para a correção do software é uma abordagem validada na literatura para superar as limitações de avaliações baseadas apenas em contagem de conflitos. Com base nesse processo, os resultados serão classificados em três categorias distintas:
+    \begin{itemize}
+        \item[--] \textbf{Correto (Correct):} merge limpo e testes passam;
+        \item[--] \textbf{Incorreto (Incorrect):} merge limpo, mas testes ou compilação falham;
+        \item[--] \textbf{Não Tratado (Unhandled):} a ferramenta reporta um conflito.
+    \end{itemize}
+
+    Os dados quantitativos coletados serão utilizados para posicionar a SESAME em um modelo de custo-benefício, através da métrica de "Redução de Esforço". Esta análise permitirá uma comparação direta e visual do desempenho da SESAME frente às demais ferramentas já avaliadas pelo mesmo método.
+
+\section{Cronograma}
+\begin{table}[h!]
+\centering
+\caption{Cronograma de Execução do Projeto}
+\label{tab:cronograma}
+\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Atividade / Mês} & \multicolumn{8}{c}{\textbf{2025}} \\
+\cmidrule(lr){2-9}
+& Mai & Jun & Jul & Ago & Set & Out & Nov & Dez \\
+\midrule
+1. Revisão Bibliográfica e Fundamentação & X & X & & & & & & \\
+\addlinespace
+2. Preparação do Ambiente Experimental & & & X & X & & & & \\
+\addlinespace
+3. Integração da Ferramenta SESAME & & & & X & X & X & & \\
+\addlinespace
+4. Execução dos Experimentos de Merge & & & & & & X & X & \\
+\addlinespace
+5. Coleta e Análise dos Dados e Resultados & & & & & & X & X & \\
+\addlinespace
+6. Redação do TCC & & & & X & X & X & X & X \\
+\addlinespace
+7. Preparação da Apresentação e Defesa & & & & & & & X & X \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\printbibliography[title={REFERÊNCIAS}]
+
+\end{document}
